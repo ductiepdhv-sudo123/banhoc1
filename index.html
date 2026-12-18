@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Giải Cứu Giá Sách - Tin học lớp 3 (Bài 8: Sơ đồ hình cây)</title>
+    <!-- Tải Tailwind CSS và Google Fonts hỗ trợ tiếng Việt đẹp mắt (Nunito) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Thiết lập phông chữ và màu nền tím pastel dịu mắt, sinh động */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #F3E8FF 0%, #E9D5FF 45%, #DDD6FE 100%);
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            touch-action: pan-y;
+        }
+
+        /* Khung tỷ lệ ngang 16:9 tối ưu cho trình chiếu lớp học và máy tính bảng */
+        .game-stage {
+            max-width: 1280px;
+            min-height: 700px;
+            background: linear-gradient(180deg, #FFFFFF 0%, #FAF5FF 65%, #F3E8FF 100%);
+            border: 5px solid #A855F7;
+            box-shadow: 0 22px 40px -10px rgba(107, 33, 168, 0.25), 0 0 0 6px rgba(243, 232, 255, 0.85);
+        }
+
+        /* Khung làm bài tập có họa tiết chấm bi nhẹ nhàng, sinh động cho học sinh tiểu học */
+        .worksheet-board {
+            background-color: #FFFFFF;
+            background-image: radial-gradient(#E9D5FF 1.6px, transparent 1.6px);
+            background-size: 20px 20px;
+            border: 4px solid #D8B4FE;
+            box-shadow: inset 0 2px 10px rgba(147, 51, 234, 0.08), 0 8px 20px -6px rgba(126, 34, 206, 0.14);
+        }
+
+        /* Hiệu ứng nút bấm nổi 3D dễ thương cho trẻ em */
+        .btn-3d {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* Khung chứa khay thẻ hình chữ nhật phía trên */
+        .tray-rect-box {
+            border-radius: 8px;
+            border: 3.5px solid #9333EA;
+            background: linear-gradient(180deg, #FAF5FF 0%, #F3E8FF 100%);
+            box-shadow: 0 5px 0 rgba(126, 34, 206, 0.18);
+        }
+
+        /* Thẻ thông tin kéo thả hình chữ nhật sắc nét */
+        .info-card {
+            background: linear-gradient(180deg, #FFFDF5 0%, #FEF3C7 55%, #FDE68A 100%);
+            border: 3.5px solid #D97706;
+            border-radius: 6px;
+            box-shadow: 0 5px 0 #B45309, inset 0 2px 0 rgba(255, 255, 255, 0.9);
+            cursor: grab;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.2s ease;
+            touch-action: none;
+        }
+        .info-card:hover {
+            transform: translateY(-3px) scale(1.02);
+            background: linear-gradient(180deg, #FFFFFF 0%, #FEF08A 100%);
+            border-color: #EA580C;
+            box-shadow: 0 7px 0 #C2410C, inset 0 2px 0 rgba(255, 255, 255, 0.95);
+        }
+
+        /* Riêng hai thẻ "Truyện, thơ" và "Sách vở" (nhánh chính Tầng 2) có cùng màu xanh dương nổi bật */
+        .info-card.info-card-main {
+            background: linear-gradient(180deg, #F0F9FF 0%, #BAE6FD 55%, #7DD3FC 100%);
+            border: 3.5px solid #0284C7;
+            box-shadow: 0 5px 0 #0369A1, inset 0 2px 0 rgba(255, 255, 255, 0.9);
+            color: #0C4A6E;
+        }
+        .info-card.info-card-main:hover {
+            background: linear-gradient(180deg, #FFFFFF 0%, #BAE6FD 100%);
+            border-color: #0369A1;
+            box-shadow: 0 7px 0 #075985, inset 0 2px 0 rgba(255, 255, 255, 0.95);
+        }
+        .info-card:active {
+            cursor: grabbing;
+        }
+        .info-card.dragging-ghost {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transform: scale(1.06) rotate(2deg);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Ô gốc Tầng 1 cố định màu vàng */
+        .node-root {
+            background: linear-gradient(180deg, #FEF08A 0%, #FACC15 100%);
+            border: 3px solid #CA8A04;
+            box-shadow: 0 5px 0 #A16207;
+        }
+
+        /* Các ô thả (Drop Zones) phân biệt màu sắc rõ ràng giữa 2 nhánh để học sinh dễ quan sát */
+        /* Nhánh 1 (Bên trái): Tông Xanh dương - Xanh ngọc */
+        .slot-l2-left {
+            background-color: #E0F2FE; /* Xanh dương nhạt */
+            border: 3px dashed #0284C7;
+            transition: all 0.2s ease;
+        }
+        .slot-l2-left.drag-over {
+            background-color: #BAE6FD;
+            border-color: #0369A1;
+            transform: scale(1.04);
+        }
+
+        .slot-l3-left {
+            background-color: #CFFAFE; /* Xanh ngọc nhạt (Cyan) */
+            border: 3px dashed #06B6D4;
+            transition: all 0.2s ease;
+        }
+        .slot-l3-left.drag-over {
+            background-color: #A5F3FC;
+            border-color: #0891B2;
+            transform: scale(1.04);
+        }
+
+        /* Nhánh 2 (Bên phải): Tông Hồng - Tím oải hương */
+        .slot-l2-right {
+            background-color: #FCE7F3; /* Hồng nhạt */
+            border: 3px dashed #DB2777;
+            transition: all 0.2s ease;
+        }
+        .slot-l2-right.drag-over {
+            background-color: #FBCFE8;
+            border-color: #BE185D;
+            transform: scale(1.04);
+        }
+
+        .slot-l3-right {
+            background-color: #EDE9FE; /* Tím oải hương nhạt */
+            border: 3px dashed #8B5CF6;
+            transition: all 0.2s ease;
+        }
+        .slot-l3-right.drag-over {
+            background-color: #DDD6FE;
+            border-color: #6D28D9;
+            transform: scale(1.04);
+        }
+
+        /* Trạng thái phản hồi sau khi kiểm tra */
+        .card-correct {
+            border-color: #16A34A !important;
+            background: linear-gradient(180deg, #F0FDF4 0%, #DCFCE7 100%) !important;
+            box-shadow: 0 4px 0 #15803D !important;
+            cursor: default !important;
+        }
+
+        .card-wrong {
+            border-color: #EF4444 !important;
+            background: linear-gradient(180deg, #FEF2F2 0%, #FEE2E2 100%) !important;
+            box-shadow: 0 4px 0 #B91C1C !important;
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        @keyframes floatBear {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .bear-float {
+            animation: floatBear 3s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            80% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Canvas pháo giấy */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 sm:p-4">
+
+    <!-- Canvas hiệu ứng pháo giấy khi chiến thắng -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Khung sân khấu chính tỷ lệ ngang -->
+    <div id="game-container" class="game-stage w-full rounded-3xl flex flex-col justify-between p-3 sm:p-5 relative overflow-hidden">
+        
+        <!-- Trang trí nền viền tím - hồng - xanh nhẹ nhàng -->
+        <div class="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-purple-500 via-fuchsia-500 to-indigo-500"></div>
+
+        <!-- HEADER: Tiêu đề, Thông điệp, Thanh tiến trình & Nút chức năng -->
+        <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-purple-100 z-10">
+            <!-- Khối Tiêu đề & Bài học -->
+            <div class="flex items-center gap-3">
+                <div class="bg-purple-600 text-white font-black px-3 py-1.5 rounded-2xl text-xs sm:text-sm shadow-sm border-2 border-purple-700">
+                    TIN HỌC 3 • BÀI 8
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-3xl font-black text-purple-700 tracking-wide drop-shadow-sm">
+                        GIẢI CỨU GIÁ SÁCH
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-slate-600">
+                        ✨ Sắp xếp khoa học – Tìm kiếm dễ dàng
+                    </p>
+                </div>
+            </div>
+
+            <!-- Khối Tiến trình & Công cụ -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <!-- Khung Thang điểm 10 -->
+                <div class="bg-fuchsia-50 border-2 border-fuchsia-300 rounded-2xl px-3 py-1.5 flex items-center gap-1.5">
+                    <span class="text-xs sm:text-sm font-extrabold text-fuchsia-900">Thang điểm 10:</span>
+                    <span id="score-text" class="text-sm sm:text-base font-black text-purple-700">0/10</span>
+                </div>
+
+                <!-- Thanh tiến trình 0/7 -> 7/7 -->
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl px-3 py-1.5 flex items-center gap-2.5">
+                    <span class="text-xs sm:text-sm font-extrabold text-sky-800">Hoàn thành:</span>
+                    <div class="w-24 sm:w-32 h-3.5 bg-sky-200 rounded-full overflow-hidden p-0.5">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                    </div>
+                    <span id="progress-text" class="text-sm sm:text-base font-black text-emerald-700">0/7</span>
+                </div>
+
+                <!-- Nút Bật/Tắt Âm thanh -->
+                <button id="btn-sound" onclick="toggleSound()" title="Bật / Tắt âm thanh" class="btn-3d bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold p-2.5 rounded-2xl border-2 border-purple-300 flex items-center justify-center">
+                    <span id="sound-icon" class="text-lg">🔊</span>
+                </button>
+
+                <!-- Nút Toàn màn hình -->
+                <button id="btn-fullscreen" onclick="toggleFullscreen()" title="Toàn màn hình" class="btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold p-2.5 rounded-2xl border-2 border-indigo-300 flex items-center justify-center">
+                    <span class="text-lg">⛶</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- KHU VỰC GIỮA: Khung làm bài tập sinh động với Nhân vật Gấu + Khay thẻ + Sơ đồ hình cây -->
+        <main class="worksheet-board flex-1 flex flex-col justify-center my-2.5 p-3 sm:p-4 rounded-3xl relative z-10">
+            
+            <!-- Dải cờ trang trí góc trên khung bài tập -->
+            <div class="hidden sm:flex items-center justify-between px-2 mb-1 text-xs font-black text-purple-600/80">
+                <span class="bg-amber-100 text-amber-800 px-3 py-0.5 rounded-full border border-amber-300">📚 Góc thực hành Sơ đồ hình cây</span>
+                <span class="bg-pink-100 text-pink-800 px-3 py-0.5 rounded-full border border-pink-300">✨ Kéo thẻ từ khay thả vào đúng ô nhé!</span>
+            </div>
+
+            <!-- Thanh thông báo lời thoại của Bạn Gấu -->
+            <div class="flex items-center justify-center gap-3 mb-2.5">
+                <!-- SVG Bạn Gấu Thủ Thư -->
+                <div id="bear-avatar" class="bear-float w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 bg-purple-100 rounded-full border-3 border-purple-400 p-1 shadow-md flex items-center justify-center">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                        <!-- Tai gấu -->
+                        <circle cx="24" cy="26" r="14" fill="#92400E"/>
+                        <circle cx="24" cy="26" r="8" fill="#FDE68A"/>
+                        <circle cx="76" cy="26" r="14" fill="#92400E"/>
+                        <circle cx="76" cy="26" r="8" fill="#FDE68A"/>
+                        <!-- Đầu gấu -->
+                        <circle cx="50" cy="54" r="34" fill="#B45309"/>
+                        <!-- Mõm gấu -->
+                        <ellipse cx="50" cy="64" rx="16" ry="12" fill="#FEF3C7"/>
+                        <!-- Mũi -->
+                        <ellipse cx="50" cy="59" rx="6" ry="4" fill="#451A03"/>
+                        <!-- Mắt -->
+                        <circle cx="37" cy="46" r="4.5" fill="#1E293B"/>
+                        <circle cx="38.5" cy="44.5" r="1.5" fill="#FFFFFF"/>
+                        <circle cx="63" cy="46" r="4.5" fill="#1E293B"/>
+                        <circle cx="64.5" cy="44.5" r="1.5" fill="#FFFFFF"/>
+                        <!-- Kính trí thức -->
+                        <circle cx="37" cy="46" r="9" fill="none" stroke="#7E22CE" stroke-width="2.5"/>
+                        <circle cx="63" cy="46" r="9" fill="none" stroke="#7E22CE" stroke-width="2.5"/>
+                        <line x1="46" y1="46" x2="54" y2="46" stroke="#7E22CE" stroke-width="2.5"/>
+                        <!-- Miệng cười -->
+                        <path id="bear-mouth" d="M 43 68 Q 50 75 57 68" fill="none" stroke="#451A03" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Má hồng -->
+                        <circle cx="28" cy="56" r="4" fill="#FCA5A5" opacity="0.7"/>
+                        <circle cx="72" cy="56" r="4" fill="#FCA5A5" opacity="0.7"/>
+                    </svg>
+                </div>
+
+                <!-- Bong bóng lời thoại phản hồi -->
+                <div id="feedback-banner" class="bg-white border-3 border-purple-300 rounded-2xl px-4 py-2 sm:py-2.5 max-w-2xl shadow-sm transition-all duration-300">
+                    <p id="feedback-text" class="text-sm sm:text-base font-extrabold text-purple-900">
+                        🐻 Chào các em! Hãy kéo các thẻ ở khung phía trên xuống đúng vị trí trong sơ đồ hình cây nhé!
+                    </p>
+                </div>
+            </div>
+
+            <!-- KHAY CHỨA 7 THẺ THÔNG TIN ĐẶT TRONG KHUNG HÌNH CHỮ NHẬT PHÍA TRÊN SƠ ĐỒ -->
+            <div class="tray-rect-box w-full max-w-5xl mx-auto mb-3 p-2.5 sm:p-3">
+                <div class="flex items-center justify-center gap-1.5 mb-2">
+                    <span class="text-xs sm:text-sm font-black uppercase tracking-wider text-purple-800 bg-white px-3 py-0.5 rounded-[4px] border-2 border-purple-300 shadow-2xs">
+                        🗂️ Khay thẻ hình chữ nhật (7 thẻ) – Kéo từng thẻ xuống ô nhánh bên dưới
+                    </span>
+                </div>
+                <div id="card-tray" class="min-h-[82px] bg-white border-2 border-dashed border-purple-400 rounded-[4px] p-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                    <!-- 7 thẻ thông tin hình chữ nhật sẽ được JS sinh ngẫu nhiên ở đây -->
+                </div>
+            </div>
+
+            <!-- SƠ ĐỒ HÌNH CÂY 3 TẦNG -->
+            <div id="tree-wrapper" class="relative w-full max-w-5xl mx-auto flex flex-col items-center justify-between gap-7 sm:gap-9 py-2 px-1">
+                <!-- Lớp SVG vẽ đường nối động giữa các tầng -->
+                <svg id="tree-lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+
+                <!-- TẦNG 1: GỐC (Cố định) -->
+                <div class="z-10 flex justify-center w-full">
+                    <div id="node-root" class="node-root rounded-2xl px-6 py-2.5 sm:py-3 flex items-center gap-2.5 text-amber-950 font-black text-base sm:text-xl">
+                        <span class="text-2xl">📚</span>
+                        <span>Giá sách của em</span>
+                    </div>
+                </div>
+
+                <!-- TẦNG 2 & TẦNG 3: HAI CỤM NHÁNH -->
+                <div id="branches-grid" class="z-10 w-full grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-4 items-start">
+                    <!-- CỤM NHÁNH TRÁI (Mặc định chiếm 7/12 cột cho 3 nhánh con - Tông Xanh dương / Xanh ngọc) -->
+                    <div id="cluster-left" class="md:col-span-7 flex flex-col items-center gap-7 sm:gap-9">
+                        <!-- Ô Tầng 2 Trái -->
+                        <div data-slot-id="L2_LEFT" data-tier="2" class="drop-slot slot-l2-left w-52 sm:w-60 h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                            <span class="slot-placeholder text-xs sm:text-sm font-extrabold text-sky-700/80 pointer-events-none">Nhánh chính 1</span>
+                        </div>
+                        
+                        <!-- Các ô Tầng 3 thuộc Nhánh Trái (3 nhánh con) -->
+                        <div id="children-left" class="w-full flex flex-nowrap justify-center gap-1.5 sm:gap-2.5">
+                            <div data-slot-id="L3_LEFT_1" data-tier="3" class="drop-slot slot-l3-left flex-1 min-w-0 max-w-[185px] h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                                <span class="slot-placeholder text-xs font-extrabold text-cyan-800/75 pointer-events-none">Nhánh con 1</span>
+                            </div>
+                            <div data-slot-id="L3_LEFT_2" data-tier="3" class="drop-slot slot-l3-left flex-1 min-w-0 max-w-[185px] h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                                <span class="slot-placeholder text-xs font-extrabold text-cyan-800/75 pointer-events-none">Nhánh con 2</span>
+                            </div>
+                            <div data-slot-id="L3_LEFT_3" data-tier="3" class="drop-slot slot-l3-left flex-1 min-w-0 max-w-[185px] h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                                <span class="slot-placeholder text-xs font-extrabold text-cyan-800/75 pointer-events-none">Nhánh con 3</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CỤM NHÁNH PHẢI (Mặc định chiếm 5/12 cột cho 2 nhánh con - Tông Hồng / Tím) -->
+                    <div id="cluster-right" class="md:col-span-5 flex flex-col items-center gap-7 sm:gap-9">
+                        <!-- Ô Tầng 2 Phải -->
+                        <div data-slot-id="L2_RIGHT" data-tier="2" class="drop-slot slot-l2-right w-52 sm:w-60 h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                            <span class="slot-placeholder text-xs sm:text-sm font-extrabold text-pink-700/80 pointer-events-none">Nhánh chính 2</span>
+                        </div>
+
+                        <!-- Các ô Tầng 3 thuộc Nhánh Phải (2 nhánh con) -->
+                        <div id="children-right" class="w-full flex flex-nowrap justify-center gap-1.5 sm:gap-2.5">
+                            <div data-slot-id="L3_RIGHT_1" data-tier="3" class="drop-slot slot-l3-right flex-1 min-w-0 max-w-[185px] h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                                <span class="slot-placeholder text-xs font-extrabold text-violet-800/75 pointer-events-none">Nhánh con 1</span>
+                            </div>
+                            <div data-slot-id="L3_RIGHT_2" data-tier="3" class="drop-slot slot-l3-right flex-1 min-w-0 max-w-[185px] h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                                <span class="slot-placeholder text-xs font-extrabold text-violet-800/75 pointer-events-none">Nhánh con 2</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- FOOTER: Các nút điều khiển trò chơi -->
+        <footer class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pt-2 border-t-2 border-purple-100 z-10">
+            <button id="btn-check" onclick="checkAnswers()" class="btn-3d bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-black text-sm sm:text-base px-5 sm:px-7 py-2.5 rounded-2xl flex items-center gap-2">
+                <span>✅</span> KIỂM TRA KẾT QUẢ
+            </button>
+
+            <button id="btn-reset" onclick="resetGame()" class="btn-3d bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center gap-2">
+                <span>🔄</span> Làm lại
+            </button>
+        </footer>
+
+        <!-- MÀN HÌNH CHÚC MỪNG CHIẾN THẮNG (MODAL) -->
+        <div id="victory-modal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white border-4 border-emerald-400 rounded-3xl p-5 sm:p-7 max-w-xl w-full text-center shadow-2xl pop-in relative">
+                <!-- Ngôi sao trang trí -->
+                <div class="flex justify-center gap-2 text-3xl sm:text-4xl mb-1">
+                    <span>⭐</span><span class="text-4xl sm:text-5xl -mt-2">🌟</span><span>⭐</span>
+                </div>
+                
+                <!-- Bạn Gấu vui mừng -->
+                <div class="w-16 h-16 mx-auto mb-2 bg-emerald-100 rounded-full border-4 border-emerald-400 p-1">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                        <circle cx="24" cy="26" r="14" fill="#92400E"/>
+                        <circle cx="76" cy="26" r="14" fill="#92400E"/>
+                        <circle cx="50" cy="54" r="34" fill="#B45309"/>
+                        <ellipse cx="50" cy="64" rx="16" ry="12" fill="#FEF3C7"/>
+                        <ellipse cx="50" cy="59" rx="6" ry="4" fill="#451A03"/>
+                        <!-- Mắt cười híp -->
+                        <path d="M 32 46 Q 37 40 42 46" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M 58 46 Q 63 40 68 46" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+                        <!-- Miệng cười rạng rỡ -->
+                        <path d="M 40 66 Q 50 78 60 66 Z" fill="#EF4444"/>
+                    </svg>
+                </div>
+
+                <h2 class="text-xl sm:text-2xl font-black text-emerald-600 mb-2 leading-snug">
+                    TUYỆT VỜI! EM LÀ KIẾN TRÚC SƯ CÂY THÔNG TIN TÀI BA!
+                </h2>
+
+                <!-- Phiếu kết quả -->
+                <div class="bg-gradient-to-r from-amber-50 to-purple-50 border-2 border-amber-300 rounded-2xl p-3.5 mb-3 text-left grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm font-extrabold">
+                    <div class="bg-white/80 rounded-xl p-2 border border-amber-200">
+                        <span class="text-slate-500 block text-xs">🏆 Điểm số:</span>
+                        <div id="result-final-score" class="text-orange-600 font-black text-base sm:text-lg">10/10 điểm</div>
+                    </div>
+                    <div class="bg-white/80 rounded-xl p-2 border border-amber-200">
+                        <span class="text-slate-500 block text-xs">⭐ Xếp loại:</span>
+                        <div id="result-rating" class="text-emerald-700 font-black text-sm sm:text-base">🌟 Hoàn thành tốt</div>
+                    </div>
+                </div>
+                
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5 mb-4">
+                    <p class="text-slate-700 font-bold text-xs sm:text-sm leading-relaxed">
+                        “Nhờ sơ đồ hình cây, chúng ta có thể biểu diễn cách sắp xếp, phân loại thông tin một cách rõ ràng và dễ hiểu.”
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="closeVictoryModal()" class="btn-3d bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold px-5 py-2.5 rounded-2xl text-sm sm:text-base">
+                        👀 Xem lại sơ đồ
+                    </button>
+                    <button onclick="resetGame()" class="btn-3d bg-gradient-to-r from-emerald-500 to-green-600 text-white font-black px-6 py-2.5 rounded-2xl text-sm sm:text-base">
+                        🔄 Chơi lại từ đầu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * DỮ LIỆU KIẾN THỨC CHUẨN (TIN HỌC LỚP 3 - BÀI 8: SƠ ĐỒ HÌNH CÂY)
+         * Không dùng màu sắc riêng cho từng thẻ để tránh tiết lộ đáp án.
+         */
+        const CARDS_DATA = [
+            { id: 'truyen_tho', label: 'Truyện, thơ', icon: '📖', group: 'L2_A' },
+            { id: 'sach_vo', label: 'Sách vở', icon: '🎒', group: 'L2_B' },
+            { id: 'tho_hoc_tro', label: 'Thơ học trò', icon: '🌸', parentGroup: 'L2_A' },
+            { id: 'truyen_co_tich', label: 'Truyện cổ tích', icon: '🏰', parentGroup: 'L2_A' },
+            { id: 'truyen_tranh', label: 'Truyện tranh', icon: '🎨', parentGroup: 'L2_A' },
+            { id: 'sach_giao_khoa', label: 'Sách giáo khoa', icon: '📘', parentGroup: 'L2_B' },
+            { id: 'vo_viet', label: 'Vở viết', icon: '✏️', parentGroup: 'L2_B' }
+        ];
+
+        // Trạng thái trò chơi
+        let soundEnabled = true;
+        let lockedCards = new Set(); // Lưu các thẻ đã đặt đúng sau khi bấm Kiểm tra
+        let currentLayoutMode = '3-2'; // Mặc định '3-2' (Nhánh chính 1 có 3 con, Nhánh chính 2 có 2 con)
+        let audioCtx = null;
+        let studentInfo = { fullName: '' };
+        let checkAttempts = 0; // Đếm số lần bấm Kiểm tra kết quả
+        let currentScore = 0;
+
+        /**
+         * HỆ THỐNG ÂM THANH TỔNG HỢP (Web Audio API - Không cần tệp ngoài)
+         */
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'pickup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(380, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'drop') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(480, now);
+                    osc.frequency.exponentialRampToValueAtTime(320, now + 0.1);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.09); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.18); // G5
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(165, now + 0.25);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    // Giai điệu chiến thắng vui nhộn
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                    const times = [0, 0.12, 0.24, 0.36, 0.52, 0.66];
+                    notes.forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + times[i]);
+                        g.gain.setValueAtTime(0.2, now + times[i]);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + times[i] + 0.25);
+                        o.start(now + times[i]);
+                        o.stop(now + times[i] + 0.25);
+                    });
+                }
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function toggleFullscreen() {
+            const elem = document.documentElement;
+            if (!document.fullscreenElement) {
+                elem.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        /**
+         * BẮT ĐẦU & KHỞI TẠO TRÒ CHƠI
+         */
+        function startGame() {
+            initAudio();
+            playTone('correct');
+            document.getElementById('start-overlay').classList.add('hidden');
+            resetGame();
+            setTimeout(() => drawTreeConnectors(), 50);
+        }
+
+        function closeVictoryModal() {
+            document.getElementById('victory-modal').classList.add('hidden');
+        }
+
+        function clearNameInput() {
+            const nameInput = document.getElementById('input-fullname');
+            const clearBtn = document.getElementById('btn-clear-name');
+            const errorMsg = document.getElementById('start-error-msg');
+            if (nameInput) {
+                nameInput.value = '';
+                nameInput.focus();
+            }
+            if (clearBtn) {
+                clearBtn.classList.add('hidden');
+                clearBtn.classList.remove('flex');
+            }
+            if (errorMsg) errorMsg.classList.add('hidden');
+        }
+
+        /**
+         * CƠ CHẾ KÉO THẢ MƯỢT MÀ (POINTER EVENTS)
+         */
+        let activeCard = null;
+        let ghostEl = null;
+        let originParent = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        function handlePointerDown(e) {
+            const card = e.currentTarget;
+            if (!card || !card.parentElement) return;
+            // Không cho phép kéo thẻ đã được xác nhận đúng
+            if (lockedCards.has(card.dataset.cardId)) return;
+
+            e.preventDefault();
+            playTone('pickup');
+
+            // Xóa trạng thái báo sai (nếu có) khi học sinh bắt đầu chỉnh sửa thẻ
+            clearCardStatus(card);
+
+            activeCard = card;
+            originParent = card.parentElement;
+
+            const rect = card.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+
+            // Tạo bản sao nổi theo con trỏ
+            ghostEl = card.cloneNode(true);
+            ghostEl.classList.add('dragging-ghost');
+            ghostEl.style.width = `${rect.width}px`;
+            ghostEl.style.height = `${rect.height}px`;
+            ghostEl.style.left = `${rect.left}px`;
+            ghostEl.style.top = `${rect.top}px`;
+            document.body.appendChild(ghostEl);
+
+            // Làm mờ thẻ gốc tại vị trí cũ
+            card.style.opacity = '0.35';
+
+            window.addEventListener('pointermove', handlePointerMove);
+            window.addEventListener('pointerup', handlePointerUp);
+        }
+
+        function handlePointerMove(e) {
+            if (!ghostEl) return;
+            ghostEl.style.left = `${e.clientX - offsetX}px`;
+            ghostEl.style.top = `${e.clientY - offsetY}px`;
+
+            // Highlight ô thả bên dưới con trỏ
+            document.querySelectorAll('.drop-slot').forEach(slot => slot.classList.remove('drag-over'));
+            const targetSlot = getDropSlotUnderPoint(e.clientX, e.clientY);
+            if (targetSlot) {
+                targetSlot.classList.add('drag-over');
+            }
+        }
+
+        function handlePointerUp(e) {
+            window.removeEventListener('pointermove', handlePointerMove);
+            window.removeEventListener('pointerup', handlePointerUp);
+
+            if (!activeCard) return;
+
+            document.querySelectorAll('.drop-slot').forEach(slot => slot.classList.remove('drag-over'));
+
+            const targetSlot = getDropSlotUnderPoint(e.clientX, e.clientY);
+            const tray = document.getElementById('card-tray');
+            const isOverTray = tray && isPointInsideElement(e.clientX, e.clientY, tray);
+
+            if (targetSlot) {
+                placeCardIntoSlot(activeCard, targetSlot);
+                playTone('drop');
+            } else if (isOverTray && originParent !== tray) {
+                // Trả thẻ về khay
+                tray.appendChild(activeCard);
+                updateSlotPlaceholders();
+                adjustTreeLayoutForSwappedBranches();
+                playTone('drop');
+            }
+
+            // Dọn dẹp bản sao
+            if (activeCard) activeCard.style.opacity = '1';
+            if (ghostEl) {
+                ghostEl.remove();
+                ghostEl = null;
+            }
+            activeCard = null;
+            originParent = null;
+        }
+
+        function getDropSlotUnderPoint(x, y) {
+            const slots = document.querySelectorAll('.drop-slot');
+            for (const slot of slots) {
+                if (isPointInsideElement(x, y, slot)) {
+                    return slot;
+                }
+            }
+            return null;
+        }
+
+        function isPointInsideElement(x, y, el) {
+            const rect = el.getBoundingClientRect();
+            return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        }
+
+        /**
+         * ĐẶT THẺ VÀO Ô (MỖI Ô CHỈ CHỨA 1 THẺ - HỖ TRỢ HOÁN ĐỔI THẺ TRƯỚC KHI KIỂM TRA)
+         */
+        function placeCardIntoSlot(card, targetSlot) {
+            const existingCard = targetSlot.querySelector('.info-card');
+
+            // Nếu ô đích đã có thẻ và thẻ đó chưa bị khóa đúng
+            if (existingCard && existingCard !== card) {
+                if (lockedCards.has(existingCard.dataset.cardId)) {
+                    // Không thể ghi đè thẻ đã khóa đúng
+                    return;
+                }
+                clearCardStatus(existingCard);
+                // Đưa thẻ cũ về vị trí xuất phát của thẻ đang kéo (hoán đổi vị trí)
+                originParent.appendChild(existingCard);
+            }
+
+            targetSlot.appendChild(card);
+            updateSlotPlaceholders();
+
+            // Tự động điều chỉnh bố cục sơ đồ nếu học sinh đặt nhánh "Sách vở" (2 con) sang bên trái
+            // hoặc "Truyện, thơ" (3 con) sang bên phải!
+            adjustTreeLayoutForSwappedBranches();
+        }
+
+        /**
+         * TỰ ĐỘNG ĐIỀU CHỈNH BỐ CỤC NHÁNH CON (3-2 HOẶC 2-3) KHI HỌC SINH HOÁN ĐỔI 2 NHÁNH CHÍNH
+         */
+        function adjustTreeLayoutForSwappedBranches() {
+            const leftL2Card = document.querySelector('[data-slot-id="L2_LEFT"] .info-card');
+            const rightL2Card = document.querySelector('[data-slot-id="L2_RIGHT"] .info-card');
+
+            let desiredMode = currentLayoutMode;
+
+            if (leftL2Card) {
+                if (leftL2Card.dataset.cardId === 'sach_vo') desiredMode = '2-3';
+                else if (leftL2Card.dataset.cardId === 'truyen_tho') desiredMode = '3-2';
+            } else if (rightL2Card) {
+                if (rightL2Card.dataset.cardId === 'truyen_tho') desiredMode = '2-3';
+                else if (rightL2Card.dataset.cardId === 'sach_vo') desiredMode = '3-2';
+            }
+
+            if (desiredMode !== currentLayoutMode) {
+                applyBranchLayoutMode(desiredMode);
+            }
+
+            requestAnimationFrame(() => drawTreeConnectors());
+        }
+
+        function applyBranchLayoutMode(mode) {
+            currentLayoutMode = mode;
+            const clusterLeft = document.getElementById('cluster-left');
+            const clusterRight = document.getElementById('cluster-right');
+            const childrenLeft = document.getElementById('children-left');
+            const childrenRight = document.getElementById('children-right');
+            const tray = document.getElementById('card-tray');
+
+            // Lưu lại các thẻ đang nằm ở Tầng 3 để bảo toàn sau khi tái cấu trúc ô
+            const leftCards = Array.from(childrenLeft.querySelectorAll('.info-card'));
+            const rightCards = Array.from(childrenRight.querySelectorAll('.info-card'));
+
+            if (mode === '2-3') {
+                // Nhánh trái có 2 con (5/12 cột), Nhánh phải có 3 con (7/12 cột)
+                clusterLeft.className = 'md:col-span-5 flex flex-col items-center gap-7 sm:gap-9';
+                clusterRight.className = 'md:col-span-7 flex flex-col items-center gap-7 sm:gap-9';
+
+                childrenLeft.innerHTML = createChildSlotsHTML('L3_LEFT', 2);
+                childrenRight.innerHTML = createChildSlotsHTML('L3_RIGHT', 3);
+            } else {
+                // Mặc định '3-2': Nhánh trái có 3 con (7/12 cột), Nhánh phải có 2 con (5/12 cột)
+                clusterLeft.className = 'md:col-span-7 flex flex-col items-center gap-7 sm:gap-9';
+                clusterRight.className = 'md:col-span-5 flex flex-col items-center gap-7 sm:gap-9';
+
+                childrenLeft.innerHTML = createChildSlotsHTML('L3_LEFT', 3);
+                childrenRight.innerHTML = createChildSlotsHTML('L3_RIGHT', 2);
+            }
+
+            // Gắn lại các thẻ đã đặt trước đó vào các ô mới; nếu dư (từ 3 xuống 2) thì trả nhẹ nhàng về khay
+            const newLeftSlots = childrenLeft.querySelectorAll('.drop-slot');
+            leftCards.forEach((c, idx) => {
+                if (newLeftSlots[idx]) newLeftSlots[idx].appendChild(c);
+                else {
+                    clearCardStatus(c);
+                    lockedCards.delete(c.dataset.cardId);
+                    tray.appendChild(c);
+                }
+            });
+
+            const newRightSlots = childrenRight.querySelectorAll('.drop-slot');
+            rightCards.forEach((c, idx) => {
+                if (newRightSlots[idx]) newRightSlots[idx].appendChild(c);
+                else {
+                    clearCardStatus(c);
+                    lockedCards.delete(c.dataset.cardId);
+                    tray.appendChild(c);
+                }
+            });
+
+            updateSlotPlaceholders();
+        }
+
+        function createChildSlotsHTML(prefix, count) {
+            const isLeft = prefix === 'L3_LEFT';
+            const slotColorClass = isLeft ? 'slot-l3-left' : 'slot-l3-right';
+            const textColorClass = isLeft ? 'text-cyan-800/75' : 'text-violet-800/75';
+            let html = '';
+            for (let i = 1; i <= count; i++) {
+                html += `
+                    <div data-slot-id="${prefix}_${i}" data-tier="3" class="drop-slot ${slotColorClass} flex-1 min-w-0 max-w-[185px] h-16 sm:h-[70px] rounded-[4px] flex items-center justify-center p-1 relative">
+                        <span class="slot-placeholder text-xs font-extrabold ${textColorClass} pointer-events-none">Nhánh con ${i}</span>
+                    </div>
+                `;
+            }
+            return html;
+        }
+
+        function updateSlotPlaceholders() {
+            document.querySelectorAll('.drop-slot').forEach(slot => {
+                const hasCard = slot.querySelector('.info-card') !== null;
+                const placeholder = slot.querySelector('.slot-placeholder');
+                if (placeholder) {
+                    placeholder.style.display = hasCard ? 'none' : 'inline';
+                }
+            });
+        }
+
+        /**
+         * VẼ ĐƯỜNG NỐI SVG CHÍNH XÁC GIỮA CÁC TẦNG CỦA SƠ ĐỒ HÌNH CÂY
+         */
+        function drawTreeConnectors() {
+            const wrapper = document.getElementById('tree-wrapper');
+            const svg = document.getElementById('tree-lines-svg');
+            if (!wrapper || !svg) return;
+
+            const wrapRect = wrapper.getBoundingClientRect();
+            svg.setAttribute('viewBox', `0 0 ${wrapRect.width} ${wrapRect.height}`);
+            svg.innerHTML = '';
+
+            const rootEl = document.getElementById('node-root');
+            const l2Left = document.querySelector('[data-slot-id="L2_LEFT"]');
+            const l2Right = document.querySelector('[data-slot-id="L2_RIGHT"]');
+
+            if (!rootEl || !l2Left || !l2Right) return;
+
+            // Tọa độ đáy của ô Gốc (Tầng 1)
+            const rootBottom = getAnchorPoint(rootEl, wrapRect, 'bottom');
+            // Tọa độ đỉnh của 2 ô Tầng 2
+            const l2LeftTop = getAnchorPoint(l2Left, wrapRect, 'top');
+            const l2RightTop = getAnchorPoint(l2Right, wrapRect, 'top');
+
+            // Vẽ đường nối nhánh kiểu sơ đồ cây vuông góc bo tròn (Orthogonal Tree Connectors) rõ ràng, không chồng chéo
+            drawOrthogonalBranch(svg, rootBottom, [l2LeftTop, l2RightTop], '#F59E0B');
+
+            // Vẽ đường nối từ Tầng 2 Trái xuống các con bên Trái (màu xanh ngọc đồng bộ cụm trái)
+            const l2LeftBottom = getAnchorPoint(l2Left, wrapRect, 'bottom');
+            const leftChildTops = Array.from(document.querySelectorAll('#children-left .drop-slot'))
+                .map(el => getAnchorPoint(el, wrapRect, 'top'));
+            drawOrthogonalBranch(svg, l2LeftBottom, leftChildTops, '#0284C7');
+
+            // Vẽ đường nối từ Tầng 2 Phải xuống các con bên Phải (màu hồng đậm đồng bộ cụm phải)
+            const l2RightBottom = getAnchorPoint(l2Right, wrapRect, 'bottom');
+            const rightChildTops = Array.from(document.querySelectorAll('#children-right .drop-slot'))
+                .map(el => getAnchorPoint(el, wrapRect, 'top'));
+            drawOrthogonalBranch(svg, l2RightBottom, rightChildTops, '#DB2777');
+        }
+
+        function getAnchorPoint(el, containerRect, position) {
+            const r = el.getBoundingClientRect();
+            const x = (r.left - containerRect.left) + r.width / 2;
+            const y = position === 'top'
+                ? (r.top - containerRect.top)
+                : (r.bottom - containerRect.top);
+            return { x, y };
+        }
+
+        function drawOrthogonalBranch(svg, parentPt, childPts, strokeColor) {
+            if (!childPts.length) return;
+            const midY = parentPt.y + (childPts[0].y - parentPt.y) * 0.5;
+
+            // Đường dọc từ cha xuống thanh ngang
+            createSvgLine(svg, parentPt.x, parentPt.y, parentPt.x, midY, strokeColor);
+
+            // Thanh ngang nối các con
+            const minX = Math.min(...childPts.map(p => p.x));
+            const maxX = Math.max(...childPts.map(p => p.x));
+            createSvgLine(svg, minX, midY, maxX, midY, strokeColor);
+
+            // Các đường dọc từ thanh ngang xuống từng con (có mũi tên/nút tròn đầu nối rõ nét)
+            childPts.forEach(pt => {
+                createSvgLine(svg, pt.x, midY, pt.x, pt.y, strokeColor);
+                createSvgDot(svg, pt.x, pt.y, strokeColor);
+            });
+            createSvgDot(svg, parentPt.x, parentPt.y, strokeColor);
+        }
+
+        function createSvgLine(svg, x1, y1, x2, y2, color) {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            line.setAttribute('stroke', color);
+            line.setAttribute('stroke-width', '5');
+            line.setAttribute('stroke-linecap', 'round');
+            svg.appendChild(line);
+        }
+
+        function createSvgDot(svg, cx, cy, color) {
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('cx', cx);
+            dot.setAttribute('cy', cy);
+            dot.setAttribute('r', '5');
+            dot.setAttribute('fill', color);
+            svg.appendChild(dot);
+        }
+
+        /**
+         * KIỂM TRA KẾT QUẢ & PHẢN HỒI THÔNG MINH
+         * - Chấp nhận hoán đổi hai nhánh chính nếu các nhánh con tương ứng đúng nhóm.
+         * - Chấp nhận mọi thứ tự các nhánh con trong cùng một nhóm.
+         * - Giữ nguyên thẻ đúng, chỉ yêu cầu sửa thẻ sai.
+         */
+        function checkAnswers() {
+            const l2LeftCard = document.querySelector('[data-slot-id="L2_LEFT"] .info-card');
+            const l2RightCard = document.querySelector('[data-slot-id="L2_RIGHT"] .info-card');
+
+            // Xác định nhóm kỳ vọng cho bên Trái và bên Phải
+            let leftExpectedGroup = 'L2_A';  // Mặc định Trái là Truyện, thơ
+            let rightExpectedGroup = 'L2_B'; // Mặc định Phải là Sách vở
+
+            if (l2LeftCard && l2LeftCard.dataset.cardId === 'sach_vo') {
+                leftExpectedGroup = 'L2_B';
+                rightExpectedGroup = 'L2_A';
+            } else if (l2RightCard && l2RightCard.dataset.cardId === 'truyen_tho') {
+                leftExpectedGroup = 'L2_B';
+                rightExpectedGroup = 'L2_A';
+            }
+
+            let correctCount = 0;
+            let placedCount = 0;
+            let l2CorrectCount = 0;
+            let l3CorrectCount = 0;
+
+            checkAttempts++;
+
+            // 1. Kiểm tra Tầng 2 Trái
+            if (l2LeftCard) {
+                placedCount++;
+                const isCorrect = (leftExpectedGroup === 'L2_A' && l2LeftCard.dataset.cardId === 'truyen_tho') ||
+                                  (leftExpectedGroup === 'L2_B' && l2LeftCard.dataset.cardId === 'sach_vo');
+                applyCardResult(l2LeftCard, isCorrect);
+                if (isCorrect) {
+                    correctCount++;
+                    l2CorrectCount++;
+                }
+            }
+
+            // 2. Kiểm tra Tầng 2 Phải
+            if (l2RightCard) {
+                placedCount++;
+                const isCorrect = (rightExpectedGroup === 'L2_A' && l2RightCard.dataset.cardId === 'truyen_tho') ||
+                                  (rightExpectedGroup === 'L2_B' && l2RightCard.dataset.cardId === 'sach_vo');
+                applyCardResult(l2RightCard, isCorrect);
+                if (isCorrect) {
+                    correctCount++;
+                    l2CorrectCount++;
+                }
+            }
+
+            // 3. Kiểm tra các thẻ Tầng 3 bên Trái (chấp nhận mọi thứ tự miễn thuộc đúng nhánh Trái)
+            document.querySelectorAll('#children-left .info-card').forEach(card => {
+                placedCount++;
+                const meta = CARDS_DATA.find(c => c.id === card.dataset.cardId);
+                const isCorrect = meta && meta.parentGroup === leftExpectedGroup;
+                applyCardResult(card, isCorrect);
+                if (isCorrect) {
+                    correctCount++;
+                    l3CorrectCount++;
+                }
+            });
+
+            // 4. Kiểm tra các thẻ Tầng 3 bên Phải (chấp nhận mọi thứ tự miễn thuộc đúng nhánh Phải)
+            document.querySelectorAll('#children-right .info-card').forEach(card => {
+                placedCount++;
+                const meta = CARDS_DATA.find(c => c.id === card.dataset.cardId);
+                const isCorrect = meta && meta.parentGroup === rightExpectedGroup;
+                applyCardResult(card, isCorrect);
+                if (isCorrect) {
+                    correctCount++;
+                    l3CorrectCount++;
+                }
+            });
+
+            // Tính điểm theo khung thang điểm:
+            // - Mỗi thẻ Tầng 2 đúng: 2 điểm (tối đa 4 điểm)
+            // - Mỗi thẻ Tầng 3 đúng: 1 điểm (tối đa 5 điểm)
+            // - Đúng cả 7/7 thẻ được chấm trọn vẹn 10 điểm
+            let rawScore = (l2CorrectCount * 2) + (l3CorrectCount * 1);
+            if (correctCount === 7) {
+                rawScore = 10;
+            }
+            currentScore = rawScore;
+
+            // Cập nhật thanh tiến trình & điểm số
+            updateProgress(correctCount, currentScore);
+
+            // Phản hồi tương ứng
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const feedbackText = document.getElementById('feedback-text');
+
+            if (correctCount === 7) {
+                playTone('win');
+                const ratingText = currentScore >= 9 ? '🌟 Hoàn thành tốt' : (currentScore >= 5 ? '👍 Hoàn thành' : '💪 Cần cố gắng');
+                feedbackBanner.className = 'bg-emerald-100 border-2 border-emerald-400 rounded-2xl px-4 py-2 sm:py-2.5 max-w-2xl shadow-sm';
+                feedbackText.className = 'text-sm sm:text-base font-black text-emerald-800';
+                feedbackText.textContent = `🎉 Xuất sắc! Em đã xếp đúng 7/7 thẻ và đạt ${currentScore}/10 điểm!`;
+
+                // Điền thông tin vào phiếu kết quả chiến thắng
+                document.getElementById('result-final-score').textContent = `${currentScore}/10 điểm`;
+                document.getElementById('result-rating').textContent = ratingText;
+
+                launchConfetti();
+                setTimeout(() => {
+                    document.getElementById('victory-modal').classList.remove('hidden');
+                }, 650);
+            } else {
+                playTone('wrong');
+                feedbackBanner.className = 'bg-rose-50 border-2 border-rose-300 rounded-2xl px-4 py-2 sm:py-2.5 max-w-2xl shadow-sm';
+                feedbackText.className = 'text-sm sm:text-base font-extrabold text-rose-800';
+                if (placedCount < 7) {
+                    feedbackText.textContent = `🐻 Em đã xếp đúng ${correctCount}/7 thẻ (${currentScore}/10 điểm). Còn ${7 - placedCount} thẻ ở dưới khay chưa đặt lên sơ đồ. Em hãy suy nghĩ và thử lại nhé!`;
+                } else {
+                    feedbackText.textContent = `🐻 Em đã xếp đúng ${correctCount}/7 thẻ (${currentScore}/10 điểm)! Các thẻ màu xanh được giữ nguyên, hãy chỉnh sửa những thẻ viền đỏ nhé!`;
+                }
+            }
+        }
+
+        function applyCardResult(card, isCorrect) {
+            const badge = card.querySelector('.status-badge');
+            card.classList.remove('card-correct', 'card-wrong');
+
+            if (isCorrect) {
+                card.classList.add('card-correct');
+                lockedCards.add(card.dataset.cardId);
+                if (badge) {
+                    badge.textContent = '✓';
+                    badge.className = 'status-badge ml-1 text-emerald-600 font-black pointer-events-none';
+                }
+            } else {
+                // Kích hoạt lại hiệu ứng rung nhẹ
+                void card.offsetWidth;
+                card.classList.add('card-wrong');
+                lockedCards.delete(card.dataset.cardId);
+                if (badge) {
+                    badge.textContent = '✕';
+                    badge.className = 'status-badge ml-1 text-rose-600 font-black pointer-events-none';
+                }
+            }
+        }
+
+        function clearCardStatus(card) {
+            card.classList.remove('card-correct', 'card-wrong');
+            const badge = card.querySelector('.status-badge');
+            if (badge) {
+                badge.classList.add('hidden');
+                badge.textContent = '';
+            }
+        }
+
+        function createCardElement(cardObj) {
+            const isMainBranch = cardObj.id === 'truyen_tho' || cardObj.id === 'sach_vo';
+            const el = document.createElement('div');
+            el.className = `info-card ${isMainBranch ? 'info-card-main' : 'text-amber-950'} rounded-[6px] px-4 sm:px-5 py-3 min-w-[162px] h-14 sm:h-[58px] flex items-center justify-center gap-2 font-black text-sm sm:text-base md:text-[17px] tracking-tight select-none`;
+            el.dataset.cardId = cardObj.id;
+            el.innerHTML = `
+                <span class="text-xl sm:text-2xl pointer-events-none drop-shadow-2xs">${cardObj.icon}</span>
+                <span class="pointer-events-none whitespace-nowrap">${cardObj.label}</span>
+                <span class="status-badge hidden ml-1 text-base sm:text-lg font-black pointer-events-none"></span>
+            `;
+            el.addEventListener('pointerdown', handlePointerDown);
+            return el;
+        }
+
+        function updateProgress(correctCount, score = 0) {
+            const pct = Math.round((correctCount / 7) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-text').textContent = `${correctCount}/7`;
+            document.getElementById('score-text').textContent = `${score}/10`;
+        }
+
+        /**
+         * NÚT "LÀM LẠI": Xáo trộn các thẻ và chơi lại từ đầu
+         */
+        function resetGame() {
+            lockedCards.clear();
+            checkAttempts = 0;
+            currentScore = 0;
+            currentLayoutMode = '3-2';
+            document.getElementById('victory-modal').classList.add('hidden');
+            stopConfetti();
+
+            // Khôi phục bố cục chuẩn 3-2 (Nhánh chính 1 gồm 3 con, Nhánh chính 2 gồm 2 con)
+            applyBranchLayoutMode('3-2');
+
+            // Xóa tất cả thẻ đang nằm trên sơ đồ
+            document.querySelectorAll('.drop-slot .info-card').forEach(el => el.remove());
+
+            // Xáo trộn ngẫu nhiên 7 thẻ và đưa vào khay
+            const tray = document.getElementById('card-tray');
+            tray.innerHTML = '';
+            const shuffled = [...CARDS_DATA].sort(() => Math.random() - 0.5);
+            shuffled.forEach(cardObj => {
+                tray.appendChild(createCardElement(cardObj));
+            });
+
+            updateSlotPlaceholders();
+
+            // Đặt lại thanh tiến trình và lời thoại
+            updateProgress(0, 0);
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const feedbackText = document.getElementById('feedback-text');
+            feedbackBanner.className = 'bg-purple-50 border-2 border-purple-300 rounded-2xl px-4 py-2 sm:py-2.5 max-w-2xl shadow-sm';
+            feedbackText.className = 'text-sm sm:text-base font-extrabold text-purple-900';
+            feedbackText.textContent = '🐻 Chào các em! Hãy kéo từng thẻ ở khung phía trên xuống đúng vị trí trong sơ đồ hình cây nhé!';
+
+            requestAnimationFrame(() => drawTreeConnectors());
+        }
+
+        /**
+         * NÚT "XEM ĐÁP ÁN" DÀNH CHO GIÁO VIÊN
+         */
+        function showTeacherAnswer() {
+            stopConfetti();
+            lockedCards.clear();
+            document.getElementById('victory-modal').classList.add('hidden');
+
+            // Đưa về bố cục chuẩn 3-2: Nhánh 1 (Truyện, thơ - 3 con), Nhánh 2 (Sách vở - 2 con)
+            applyBranchLayoutMode('3-2');
+
+            // Thu gom toàn bộ 7 thẻ hiện có
+            const allCards = {};
+            document.querySelectorAll('.info-card').forEach(c => {
+                clearCardStatus(c);
+                allCards[c.dataset.cardId] = c;
+            });
+
+            // Nếu chưa có thẻ nào (trước khi bấm Bắt đầu), tạo mới đủ 7 thẻ
+            if (Object.keys(allCards).length < 7) {
+                CARDS_DATA.forEach(obj => {
+                    if (!allCards[obj.id]) allCards[obj.id] = createCardElement(obj);
+                });
+            }
+
+            // Đặt đúng vị trí từng thẻ vào sơ đồ
+            document.querySelector('[data-slot-id="L2_LEFT"]').appendChild(allCards['truyen_tho']);
+            document.querySelector('[data-slot-id="L3_LEFT_1"]').appendChild(allCards['tho_hoc_tro']);
+            document.querySelector('[data-slot-id="L3_LEFT_2"]').appendChild(allCards['truyen_co_tich']);
+            document.querySelector('[data-slot-id="L3_LEFT_3"]').appendChild(allCards['truyen_tranh']);
+
+            document.querySelector('[data-slot-id="L2_RIGHT"]').appendChild(allCards['sach_vo']);
+            document.querySelector('[data-slot-id="L3_RIGHT_1"]').appendChild(allCards['sach_giao_khoa']);
+            document.querySelector('[data-slot-id="L3_RIGHT_2"]').appendChild(allCards['vo_viet']);
+
+            Object.values(allCards).forEach(card => applyCardResult(card, true));
+            updateSlotPlaceholders();
+            updateProgress(7, 10);
+
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const feedbackText = document.getElementById('feedback-text');
+            feedbackBanner.className = 'bg-purple-100 border-2 border-purple-400 rounded-2xl px-4 py-2 sm:py-2.5 max-w-2xl shadow-sm';
+            feedbackText.className = 'text-sm sm:text-base font-extrabold text-purple-900';
+            feedbackText.textContent = '👩‍🏫 Đang hiển thị đáp án mẫu của sơ đồ hình cây. Nhấn "Làm lại" để học sinh thực hành!';
+
+            requestAnimationFrame(() => drawTreeConnectors());
+        }
+
+        /**
+         * HIỆU ỨNG PHÁO GIẤY KHI HOÀN THÀNH XUẤT SẮC
+         */
+        let confettiAnimId = null;
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#A855F7', '#EC4899', '#F59E0B', '#10B981', '#3B82F6', '#FACC15'];
+            const pieces = Array.from({ length: 120 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: Math.random() * 10 + 6,
+                h: Math.random() * 6 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vy: Math.random() * 3 + 2,
+                vx: Math.random() * 2 - 1,
+                angle: Math.random() * 360,
+                vAngle: Math.random() * 6 - 3
+            }));
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    p.angle += p.vAngle;
+                    if (p.y > canvas.height) {
+                        p.y = -10;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(render);
+            }
+            stopConfetti();
+            render();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // Khởi tạo ban đầu khi tải trang
+        window.addEventListener('DOMContentLoaded', () => {
+            resetGame();
+            setTimeout(() => drawTreeConnectors(), 50);
+        });
+
+        window.addEventListener('resize', () => {
+            drawTreeConnectors();
+        });
+    </script>
+</body>
+</html>
